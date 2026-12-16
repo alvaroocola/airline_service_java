@@ -1,0 +1,70 @@
+# `docker compose up -d redis` para desarrollar en tu máquina con tu MySQL.
+# `docker compose --profile full up -d --build` levanta todo, con su propio MySQL.
+name: airline-java
+
+x-service: &service
+  profiles: [full]
+  restart: unless-stopped
+  depends_on:
+    redis: { condition: service_healthy }
+    mysql: { condition: service_healthy }
+
+x-env: &env
+  DB_URL: jdbc:mysql://mysql:3306/airline_java?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+  DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cambia-esta-clave}
+  REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+
+services:
+  redis:
+    image: redis:6.2
+    ports: ['127.0.0.1:6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 10
+
+  mysql:
+    profiles: [full]
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cambia-esta-clave}
+    volumes: ['mysql-data:/var/lib/mysql']
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD']
+      interval: 5s
+      retries: 30
+
+  flight-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: flight-service } }
+    environment: *env
+    ports: ['127.0.0.1:3013:3013']
+
+  ticket-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: ticket-service } }
+    environment: *env
+    ports: ['127.0.0.1:3011:3011']
+
+  payment-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: payment-service } }
+    environment: *env
+    ports: ['127.0.0.1:3012:3012']
+
+  user-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: user-service } }
+    environment: *env
+    ports: ['127.0.0.1:3014:3014']
+
+  frontend:
+    profiles: [full]
+    build: { context: ../airline_app_angular }
+    ports: ['${FRONTEND_HOST_PORT:-8080}:3000']
+    depends_on: [flight-service, ticket-service, payment-service]
+
+volumes:
+  mysql-data:

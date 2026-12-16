@@ -1,0 +1,2 @@
+# Copia este archivo a application-local.properties (ignorado por Git) y pon tu contraseña de MySQL.
+DB_PASSWORD=tu-clave
