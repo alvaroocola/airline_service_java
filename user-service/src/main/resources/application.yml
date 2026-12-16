@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: user-service
+
+server:
+  port: ${HTTP_PORT:3014}
+  shutdown: graceful
+
+airline:
+  cors-origins: ${CORS_ORIGINS:}
+  rate-limit:
+    default-per-minute: ${RATE_LIMIT_PER_MIN:120}

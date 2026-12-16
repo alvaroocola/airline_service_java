@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: ticket-service
+  config:
+    import: "optional:file:./application-local.properties,optional:file:../application-local.properties"
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/airline_java?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+server:
+  port: ${HTTP_PORT:3011}
+  shutdown: graceful
+
+airline:
+  messaging:
+    enabled: true
+  cors-origins: ${CORS_ORIGINS:}
+  metrics-token: ${METRICS_TOKEN:}
+  pending-ticket-ttl-ms: ${PENDING_TICKET_TTL_MS:600000}
+  inventory-sync-every-ms: ${INVENTORY_SYNC_EVERY_MS:5000}
+  rate-limit:
+    default-per-minute: ${RATE_LIMIT_PER_MIN:120}
+    routes:
+      "[POST /tickets/reserve]": ${RESERVE_LIMIT_PER_MIN:30}
